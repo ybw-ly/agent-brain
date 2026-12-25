@@ -1,0 +1,18 @@
+﻿# 二进制与凭据禁入
+*.kdbx
+*.db
+*.sqlite*
+*cookies*.txt
+*.env
+*.log
+
+
+# 日期快照/备份目录（如 20261206-152036 这类项目备份）不提交，保留在本地
+projects/*/2[0-9]*/
+**/backup/
+**/backups/
+
+# Local editor backups only
+*.bak
+*.bak-*
+*.bak.*

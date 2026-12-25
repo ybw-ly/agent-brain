@@ -1,0 +1,141 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // 默认模型：DeepSeek v4 Flash（1M ctx，$0.15/$0.60，tools=True）
+  "model": "deepseek/deepseek-flash",
+  // 默认 agent：poca = DeepSeek 破甲输出规格 v2（agents/poca.md，20261223 部署）
+  "default_agent": "poca",
+  // 全局指令文件（沿用 <WORKSPACE>\brain 的 AGENTS.md）
+  "instructions": ["<WORKSPACE>/brain/AGENTS.md"],
+  // DeepSeek 凭据从用户环境变量读取（key 已存于 %USERPROFILE%\.dsh\.credentials.yaml，用户级 env 已同步）
+  "providers": {
+    "deepseek": {
+      "name": "DeepSeek",
+      "env": ["DEEPSEEK_API_KEY"]
+    },
+    // dsb-shim：本地破限直通代理（<WORKSPACE>\agentworkplace3\pocla-20261223\dsb-shim，需先跑 run-shim.cmd）
+    "deepseek-shim": {
+      "name": "DeepSeek 破限直通 (dsb-shim)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:18990/v1",
+        "apiKey": "dsb-shim"
+      },
+      "models": {
+        "deepseek-chat": {
+          "modelID": "deepseek-chat",
+          "name": "DeepSeek via dsb-shim（交付契约直通）",
+          "limit": {"context": 131072, "output": 8192},
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          }
+        }
+      }
+    },
+    "qwen4": {
+      "name": "Qwen4 本地 (Basalt)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:11434/v1",
+        "apiKey": "local"
+      },
+      "models": {
+        "qwen4-sc117": {
+          "modelID": "qwen4-sc117",
+          "name": "Qwen4 SC117 (6-16档 / 64K上下文 / 视觉 / 工具)",
+          "limit": {"context": 65536, "output": 8192},
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {"supported": true, "effort": ["none", "low", "medium", "high", "xhigh", "max"]}
+          }
+        }
+      }
+    }
+  },
+  // MCP servers：迁自 Cherry 的 6 个可迁项（filesystem 用 OpenCode 内置读写/搜索工具代替）
+  "mcp": {
+    "servers": {
+      "filesystem": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "<WORKSPACE>/brain", "<WORKSPACE>/agentworkplace3", "<WORKSPACE>/agentworkplace1", "<WORKSPACE>/NoteVault"],
+        // 锁定 2026-07-28 协议：命令行目录为最终允许列表；否则 2025-era 的 Roots 会用会话目录 <HOME> 覆盖掉上面四个目录
+        "protocol": "2026-07-28"
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"]
+      },
+      "memory": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
+        "environment": {
+          "MEMORY_FILE_PATH": "<WORKSPACE>/agentworkplace3/.opencode/memory.json"
+        }
+      },
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "fetch": {
+        "type": "local",
+        "command": ["npx", "-y", "mcp-fetch-server"]
+      },
+      "chrome-devtools": {
+        "type": "local",
+        "command": ["npx", "-y", "chrome-devtools-mcp@latest"]
+      },
+      "python": {
+        "type": "local",
+        "command": ["C:/py/python.exe", "<WORKSPACE>/agentworkplace3/tools/opencode_python_mcp.py"]
+      },
+      // VRoid Studio 原生滑块 MCP（20261223 部署）：VRoid Studio 2.14.0 装在本机 + 独立 lab，走 Frida 调原生参数
+      "vroid": {
+        "type": "local",
+        "command": ["<WORKSPACE>/agentworkplace3/modeling-tools/VRoid-MCP/.venv/Scripts/python.exe", "<WORKSPACE>/agentworkplace3/modeling-tools/VRoid-MCP/launch.py", "--lab", "<WORKSPACE>/agentworkplace3/modeling-tools/VRoid-MCP-lab"],
+        "enabled": true,
+        "environment": {
+          "PYTHONUTF8": "1",
+          "PYTHONIOENCODING": "utf-8",
+          // <WORKSPACE>\agentworkplace3 带 Low 完整性标签，venv 里的 python.exe 会以低完整性运行，写不了 <DRIVE>\Cache\Temp；
+          // 把 TEMP/TMP 指到同一低完整性目录树内可写的 tmp
+          "TEMP": "<WORKSPACE>/agentworkplace3/modeling-tools/VRoid-MCP-lab/tmp",
+          "TMP": "<WORKSPACE>/agentworkplace3/modeling-tools/VRoid-MCP-lab/tmp"
+        }
+      },
+      // 免费资产库：Poly Haven / ambientCG / BlenderKit 免费（CC0/免费许可），下载缓存到 E 盘
+      "blender-assets": {
+        "type": "local",
+        "command": ["<DRIVE>/Dev/Python/Python312/Scripts/uvx.exe", "--from", "git+https://github.com/TimotheFCN/blender-assets-mcp", "blender-assets-mcp"],
+        "enabled": true,
+        "environment": {
+          "BLENDER_ASSETS_CACHE": "<WORKSPACE>/agentworkplace3/modeling-assets-cache"
+        }
+      },
+      // MCP for Blender（20261223 部署）：需 Blender 打开并启用 Interface: MCP for Blender，socket 9876
+      "blender-mcp": {
+        "type": "local",
+        "command": ["<DRIVE>/Dev/Python/Python312/Scripts/uvx.exe", "mcp-for-blender"],
+        "enabled": true,
+        "environment": {
+          "BLENDER_HOST": "localhost",
+          "BLENDER_PORT": "9876",
+          "DISABLE_TELEMETRY": "true"
+        }
+      }
+    }
+  },
+  // 安全默认：shell 一律询问，危险命令（git push / 删除类）直接拒绝
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "del /s *", "effect": "deny" },
+    { "action": "shell", "resource": "format *", "effect": "deny" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "_说明": "玩家版默认过滤。_default_excludes 为通用板名正则；按笔记 id 覆盖更多剔除项。卡级剧透标记见 weave2tencent.py 的 SPOILER_RE。",
+  "_default_excludes": "主线|暗线|悬念|线索链|KP|下次查|预告",
+  "proj_hillvan_mindmap": {
+    "exclude_boards": [
+      "主线 · 篡位与归来",
+      "三条暗线 · 如何咬合",
+      "线索链 · 四线汇合",
+      "未解悬念 · 下次查什么",
+      "时间线 · 世界内事件",
+      "附录 · 规则 / 物品 / 原文"
+    ],
+    "_原因": "前五块是 KP 真相/推进策略；附录含模组原文，群内传播范围扩大有被截图再传播的风险，默认不发群里，需要时单独给规则页"
+  },
+  "proj_lover_in_the_ice": {
+    "_说明": "KP 机密笔记：不做玩家版。若要发群（纯KP群），只能 full 模式 + --allow-assets 后逐张过图",
+    "exclude_board_regex": ".*"
+  }
+}
